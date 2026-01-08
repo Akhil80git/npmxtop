@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>QR Verify System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+  background:#020617;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+  padding:20px;
+}
+input,button{
+  padding:10px;
+  margin:5px;
+  border-radius:8px;
+  border:none;
+}
+button{background:#22c55e;color:black;}
+.box{
+  background:#0f172a;
+  padding:15px;
+  border-radius:12px;
+  margin-top:15px;
+}
+</style>
+</head>
+<body>
+
+<h2>🔐 QR Generator & Scanner</h2>
+
+<div class="box">
+  <input id="id" placeholder="ID"><br>
+  <input id="name" placeholder="Name"><br>
+  <input id="other" placeholder="Other details"><br>
+  <button onclick="generate()">Generate QR</button>
+</div>
+
+<div class="box" id="qrBox"></div>
+<div class="box" id="result"></div>
+
+<script>
+async function generate(){
+  const res = await fetch("/api/generate",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify({
+      id: id.value,
+      name: name.value,
+      other: other.value
+    })
+  });
+
+  const data = await res.json();
+  qrBox.innerHTML = `<img src="${data.qrImage}" width="200">`;
+}
+
+// Auto verify when opened via scan
+const token = location.pathname.split("/scan/")[1];
+if(token){
+  fetch("/api/verify/"+token)
+    .then(r=>r.json())
+    .then(r=>{
+      if(r.success){
+        result.innerHTML = `
+        ✅ VERIFIED <br>
+        ID: ${r.data.id}<br>
+        Name: ${r.data.name}<br>
+        Other: ${r.data.other || "-"}
+        `;
+      }else{
+        result.innerText="❌ Invalid QR";
+      }
+    });
+}
+</script>
+
+</body>
+</html>
